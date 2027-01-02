@@ -42,6 +42,24 @@ class Config:
         "73.70,18.40,74.05,18.70"
     )
 
+    WEATHER_API_URL = os.getenv(
+        "WEATHER_API_URL",
+        "https://api.open-meteo.com/v1/forecast"
+    )
+
+    DB_HOST = os.getenv("DB_HOST", "localhost")
+
+    DB_PORT = int(os.getenv("DB_PORT", "3306"))
+
+    DB_NAME = os.getenv(
+        "DB_NAME", "urban_traffic_db"
+    )
+
+    DB_USER = os.getenv(
+        "DB_USER", "urban_traffic_user"
+    )
+
+    DB_PASSWORD = os.getenv("DB_PASSWORD")
     @classmethod
     def validate(cls):
         if not cls.TOMTOM_API_KEY:
