@@ -35,7 +35,7 @@ The system aims to integrate real-time traffic data, automated data collection, 
 | Vedant Wadhonkar | Data Analytics and Initial System Development |
 | Anand | Data Cleaning and Exploratory Data Analysis |
 | Brijesh | Machine Learning and Prediction |
-| Dhairaj | Frontend Development and Visualization |
+| Dhiraj | Frontend Development and Visualization |
 
 ## Current Development Status
 
