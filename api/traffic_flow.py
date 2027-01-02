@@ -3,12 +3,10 @@ import json
 
 from datetime import datetime, timezone
 from config import Config
+from collector.retry_handler import fetch_with_retry
 
 
-def fetch_traffic_flow(latitude, longitude):
-    """
-    Fetch traffic flow information for a given location.
-    """
+def _fetch_traffic_flow(latitude, longitude):
 
     Config.validate()
 
@@ -24,47 +22,42 @@ def fetch_traffic_flow(latitude, longitude):
         "unit": "KMPH"
     }
 
-    try:
-        response = requests.get(
-            url,
-            params=params,
-            timeout=Config.REQUEST_TIMEOUT_SECONDS
+    response = requests.get(
+        url,
+        params=params,
+        timeout=Config.REQUEST_TIMEOUT_SECONDS
+    )
+
+    response.raise_for_status()
+
+    data = response.json()
+
+    if not isinstance(
+        data.get("flowSegmentData"), dict
+    ):
+        raise ValueError(
+            "Traffic flow data missing."
         )
 
-        response.raise_for_status()
+    return {
+        "collected_at": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "latitude": latitude,
+        "longitude": longitude,
+        "traffic_data": data["flowSegmentData"],
+        "raw_response": data
+    }
 
-        data = response.json()
 
-        if "flowSegmentData" not in data:
-            raise ValueError(
-                "Traffic flow data missing in API response."
-            )
+def fetch_traffic_flow(latitude, longitude):
 
-        return {
-            "collected_at": datetime.now(
-                timezone.utc
-            ).isoformat(),
-            "latitude": latitude,
-            "longitude": longitude,
-            "traffic_data": data["flowSegmentData"]
-        }
-
-    except requests.exceptions.Timeout:
-        print("Error: API request timed out.")
-
-    except requests.exceptions.HTTPError as error:
-        print(
-            "HTTP Error:",
-            error.response.status_code
-        )
-
-    except requests.exceptions.RequestException:
-        print("Error: Unable to connect to TomTom API.")
-
-    except ValueError:
-        print("Error: Invalid traffic API response.")
-
-    return None
+    return fetch_with_retry(
+        _fetch_traffic_flow,
+        latitude,
+        longitude,
+        api_name="traffic_flow"
+    )
 
 
 if __name__ == "__main__":
@@ -79,7 +72,6 @@ if __name__ == "__main__":
     if result is not None:
 
         print("Traffic data fetched successfully!")
-
         print(json.dumps(result, indent=4))
 
     else:

@@ -3,9 +3,10 @@ import json
 
 from datetime import datetime, timezone
 from config import Config
+from collector.retry_handler import fetch_with_retry
 
 
-def fetch_weather(latitude, longitude):
+def _fetch_weather(latitude, longitude):
 
     params = {
         "latitude": latitude,
@@ -26,51 +27,48 @@ def fetch_weather(latitude, longitude):
         "timezone": "UTC"
     }
 
-    try:
+    response = requests.get(
+        Config.WEATHER_API_URL,
+        params=params,
+        timeout=Config.REQUEST_TIMEOUT_SECONDS
+    )
 
-        response = requests.get(
-            Config.WEATHER_API_URL,
-            params=params,
-            timeout=Config.REQUEST_TIMEOUT_SECONDS
+    response.raise_for_status()
+
+    data = response.json()
+
+    if not isinstance(data.get("current"), dict):
+
+        raise ValueError(
+            "Invalid weather API response."
         )
 
-        response.raise_for_status()
+    return {
+        "city": Config.CITY_NAME,
+        "collected_at": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "latitude": latitude,
+        "longitude": longitude,
+        "weather_data": data["current"],
+        "weather_units": data.get(
+            "current_units", {}
+        ),
+        "hourly_data": data.get(
+            "hourly", {}
+        ),
+        "raw_response": data
+    }
 
-        data = response.json()
 
-        return {
-            "city": Config.CITY_NAME,
-            "collected_at": datetime.now(
-                timezone.utc
-            ).isoformat(),
-            "latitude": latitude,
-            "longitude": longitude,
-            "weather_data": data["current"],
-            "weather_units": data.get(
-                "current_units", {}
-            ),
-            "hourly_data": data.get(
-                "hourly", {}
-            )
-        }
+def fetch_weather(latitude, longitude):
 
-    except requests.exceptions.Timeout:
-        print("Error: Weather API timed out.")
-
-    except requests.exceptions.HTTPError as error:
-        print(
-            "HTTP Error:",
-            error.response.status_code
-        )
-
-    except requests.exceptions.RequestException:
-        print("Error: Weather API connection failed.")
-
-    except (ValueError, KeyError):
-        print("Error: Invalid weather response.")
-
-    return None
-
+    return fetch_with_retry(
+        _fetch_weather,
+        latitude,
+        longitude,
+        api_name="weather"
+    )
 
 if __name__ == "__main__":
 

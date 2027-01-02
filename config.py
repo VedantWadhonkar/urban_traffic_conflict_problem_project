@@ -58,6 +58,63 @@ class Config:
     DB_USER = os.getenv(
         "DB_USER", "urban_traffic_user"
     )
+    TRAFFIC_FLOW_INTERVAL_MINUTES = int(
+        os.getenv("TRAFFIC_FLOW_INTERVAL_MINUTES", "60")
+    )
+
+    TRAFFIC_INCIDENT_INTERVAL_MINUTES = int(
+        os.getenv("TRAFFIC_INCIDENT_INTERVAL_MINUTES", "30")
+    )
+
+    WEATHER_INTERVAL_MINUTES = int(
+        os.getenv("WEATHER_INTERVAL_MINUTES", "15")
+    )
+
+    API_REQUEST_DELAY_SECONDS = float(
+        os.getenv("API_REQUEST_DELAY_SECONDS", "1")
+    )
+
+    MAX_RETRIES = int(
+        os.getenv("MAX_RETRIES", "2")
+    )
+
+    RETRY_DELAY_SECONDS = int(
+        os.getenv("RETRY_DELAY_SECONDS", "5")
+    )
+
+    LIVE_COLLECTION_ENABLED = (
+        os.getenv("LIVE_COLLECTION_ENABLED", "false")
+        .strip().lower() == "true"
+    )
+        # API quota protection
+    API_QUOTA_ENABLED = (
+        os.getenv("API_QUOTA_ENABLED", "true")
+        .strip().lower() == "true"
+    )
+
+    TRAFFIC_FLOW_DAILY_LIMIT = int(
+        os.getenv("TRAFFIC_FLOW_DAILY_LIMIT", "600")
+    )
+
+    TRAFFIC_INCIDENT_DAILY_LIMIT = int(
+        os.getenv("TRAFFIC_INCIDENT_DAILY_LIMIT", "60")
+    )
+
+    WEATHER_DAILY_LIMIT = int(
+        os.getenv("WEATHER_DAILY_LIMIT", "120")
+    )
+
+    TRAFFIC_FLOW_MONTHLY_LIMIT = int(
+        os.getenv("TRAFFIC_FLOW_MONTHLY_LIMIT", "18000")
+    )
+
+    TRAFFIC_INCIDENT_MONTHLY_LIMIT = int(
+        os.getenv("TRAFFIC_INCIDENT_MONTHLY_LIMIT", "1800")
+    )
+
+    WEATHER_MONTHLY_LIMIT = int(
+        os.getenv("WEATHER_MONTHLY_LIMIT", "3600")
+    )
 
     DB_PASSWORD = os.getenv("DB_PASSWORD")
     @classmethod

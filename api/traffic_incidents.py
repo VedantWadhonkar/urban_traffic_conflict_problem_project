@@ -3,9 +3,10 @@ import json
 
 from datetime import datetime, timezone
 from config import Config
+from collector.retry_handler import fetch_with_retry
 
 
-def fetch_traffic_incidents():
+def _fetch_traffic_incidents():
 
     Config.validate()
 
@@ -28,45 +29,40 @@ def fetch_traffic_incidents():
         )
     }
 
-    try:
+    response = requests.get(
+        url,
+        params=params,
+        timeout=Config.REQUEST_TIMEOUT_SECONDS
+    )
 
-        response = requests.get(
-            url,
-            params=params,
-            timeout=Config.REQUEST_TIMEOUT_SECONDS
+    response.raise_for_status()
+
+    data = response.json()
+
+    incidents = data.get("incidents")
+
+    if not isinstance(incidents, list):
+
+        raise ValueError(
+            "Invalid incident API response."
         )
 
-        response.raise_for_status()
+    return {
+        "city": Config.CITY_NAME,
+        "collected_at": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "total_incidents": len(incidents),
+        "incidents": incidents,
+        "raw_response": data
+    }
 
-        data = response.json()
+def fetch_traffic_incidents():
 
-        incidents = data["incidents"]
-
-        return {
-            "city": Config.CITY_NAME,
-            "collected_at": datetime.now(
-                timezone.utc
-            ).isoformat(),
-            "total_incidents": len(incidents),
-            "incidents": incidents
-        }
-
-    except requests.exceptions.Timeout:
-        print("Error: Incident API request timed out.")
-
-    except requests.exceptions.HTTPError as error:
-        print(
-            "HTTP Error:",
-            error.response.status_code
-        )
-
-    except requests.exceptions.RequestException:
-        print("Error: Unable to connect to Incident API.")
-
-    except (ValueError, KeyError):
-        print("Error: Invalid incident API response.")
-
-    return None
+    return fetch_with_retry(
+        _fetch_traffic_incidents,
+        api_name="traffic_incidents"
+    )
 
 
 if __name__ == "__main__":
@@ -79,13 +75,16 @@ if __name__ == "__main__":
 
         print("Traffic incidents fetched successfully!")
 
-        print("Total incidents:", result["total_incidents"])
+        print(
+            "Total incidents:",
+            result["total_incidents"]
+        )
 
-        # Display only the first three incidents
         print(json.dumps(
             result["incidents"][:3],
             indent=4
         ))
 
     else:
+
         print("Failed to fetch traffic incidents.")
